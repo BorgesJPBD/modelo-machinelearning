@@ -1,0 +1,196 @@
+{
+  "versao": "hgb-v1",
+  "projeto": "Respira",
+  "tarefa": "regressao",
+  "alvo": "Anxiety Level (1-10)",
+  "algoritmo": "HistGradientBoostingRegressor",
+  "hiperparametros": {
+    "learning_rate": 0.05,
+    "loss": "squared_error",
+    "max_leaf_nodes": 15,
+    "min_samples_leaf": 20,
+    "max_iter": 1000,
+    "early_stopping": true,
+    "n_iter_no_change": 20,
+    "arvores_usadas": 138
+  },
+  "metrica": "MAE (pontos na escala 1-10)",
+  "cv": {
+    "esquema": "KFold(5, shuffle=True, random_state=42) no treino",
+    "mae": 0.832,
+    "desvio": 0.0132
+  },
+  "teste": {
+    "mae": 0.818,
+    "rmse": 1.0232,
+    "r2": 0.7741,
+    "mae_8a10": 0.8305
+  },
+  "baselines_cv": {
+    "B0_media": 1.569,
+    "B2_linear_estresse": 1.178
+  },
+  "colunas_ignoradas": [
+    "Therapy Sessions (per month)",
+    "Medication"
+  ],
+  "motivo_colunas_ignoradas": "causalidade reversa: consequencia da ansiedade, nao causa (ablacao na secao 4)",
+  "saida": {
+    "min": 1,
+    "max": 10,
+    "recortar": true,
+    "obs": "o modelo pode prever um pouco fora de [1, 10]; a API deve recortar"
+  },
+  "entradas": {
+    "Age": {
+      "tipo": "numerica",
+      "min": 18.0,
+      "max": 64.0,
+      "mediana": 40.0,
+      "usada": true
+    },
+    "Sleep Hours": {
+      "tipo": "numerica",
+      "min": 2.3,
+      "max": 11.3,
+      "mediana": 6.7,
+      "usada": true
+    },
+    "Physical Activity (hrs/week)": {
+      "tipo": "numerica",
+      "min": 0.0,
+      "max": 10.1,
+      "mediana": 2.8,
+      "usada": true
+    },
+    "Caffeine Intake (mg/day)": {
+      "tipo": "numerica",
+      "min": 0.0,
+      "max": 599.0,
+      "mediana": 274.0,
+      "usada": true
+    },
+    "Alcohol Consumption (drinks/week)": {
+      "tipo": "numerica",
+      "min": 0.0,
+      "max": 19.0,
+      "mediana": 10.0,
+      "usada": true
+    },
+    "Stress Level (1-10)": {
+      "tipo": "numerica",
+      "min": 1.0,
+      "max": 10.0,
+      "mediana": 6.0,
+      "usada": true
+    },
+    "Heart Rate (bpm)": {
+      "tipo": "numerica",
+      "min": 60.0,
+      "max": 119.0,
+      "mediana": 92.0,
+      "usada": true
+    },
+    "Breathing Rate (breaths/min)": {
+      "tipo": "numerica",
+      "min": 12.0,
+      "max": 29.0,
+      "mediana": 21.0,
+      "usada": true
+    },
+    "Sweating Level (1-5)": {
+      "tipo": "numerica",
+      "min": 1.0,
+      "max": 5.0,
+      "mediana": 3.0,
+      "usada": true
+    },
+    "Therapy Sessions (per month)": {
+      "tipo": "numerica",
+      "min": 0.0,
+      "max": 12.0,
+      "mediana": 2.0,
+      "usada": false
+    },
+    "Diet Quality (1-10)": {
+      "tipo": "numerica",
+      "min": 1.0,
+      "max": 10.0,
+      "mediana": 5.0,
+      "usada": true
+    },
+    "Gender": {
+      "tipo": "nominal",
+      "valores": [
+        "Female",
+        "Male",
+        "Other"
+      ],
+      "usada": true
+    },
+    "Occupation": {
+      "tipo": "nominal",
+      "valores": [
+        "Artist",
+        "Athlete",
+        "Chef",
+        "Doctor",
+        "Engineer",
+        "Freelancer",
+        "Lawyer",
+        "Musician",
+        "Nurse",
+        "Other",
+        "Scientist",
+        "Student",
+        "Teacher"
+      ],
+      "usada": true
+    },
+    "Smoking": {
+      "tipo": "binaria",
+      "valores": [
+        "No",
+        "Yes"
+      ],
+      "usada": true
+    },
+    "Family History of Anxiety": {
+      "tipo": "binaria",
+      "valores": [
+        "No",
+        "Yes"
+      ],
+      "usada": true
+    },
+    "Dizziness": {
+      "tipo": "binaria",
+      "valores": [
+        "No",
+        "Yes"
+      ],
+      "usada": true
+    },
+    "Medication": {
+      "tipo": "binaria",
+      "valores": [
+        "No",
+        "Yes"
+      ],
+      "usada": false
+    },
+    "Recent Major Life Event": {
+      "tipo": "binaria",
+      "valores": [
+        "No",
+        "Yes"
+      ],
+      "usada": true
+    }
+  },
+  "linhas_treino": 8800,
+  "sklearn": "1.9.1",
+  "numpy": "2.5.3",
+  "joblib": "1.6.0",
+  "data": "2026-11-29"
+}

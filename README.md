@@ -1,7 +1,7 @@
 # Respira
 
 Estimativa do nível de ansiedade a partir de hábitos de vida e sinais vitais.
-Entregas 1 e 2 · Machine Learning · Projeto Final
+Entregas 1, 2 e 3 · Machine Learning · Projeto Final
 
 > ⚠️ Projeto acadêmico com dados sintéticos. Não é instrumento de triagem clínica nem diagnóstico.
 
@@ -136,6 +136,7 @@ python baixar_dados.py
 # 4. notebooks (no VS Code: selecione o kernel do .venv e use "Executar Tudo")
 jupyter notebook notebooks/00_primeiro_contato.ipynb
 jupyter notebook notebooks/01_eda.ipynb
+jupyter notebook notebooks/02_modelo.ipynb   # E3: gera models/pipeline.joblib e models/modelo.json
 ```
 
 Se o download pelo `kagglehub` falhar, baixe o `.zip` em https://www.kaggle.com/datasets/natezhang123/social-anxiety-dataset e coloque `enhanced_anxiety_dataset.csv` em `data/raw/`.
@@ -202,3 +203,115 @@ Sem NaN depois do transform (8.800 linhas × 32 colunas), roda em cross-validati
 | Pipeline — regressão linear | 0,901 | 1,126 | 0,716 |
 
 O MAE do pipeline linear em CV (0,901) fica próximo ao da regressão linear completa da E1 no teste (0,892), o que indica que o pré-processador não perde informação. O gradient boosting da E1 (0,818) é a referência a bater na E3.
+---
+
+## 8. Entrega 3 — Modelo avaliado
+
+**Notebook:** `notebooks/02_modelo.ipynb` (roda de cima a baixo; a última célula carrega `models/pipeline.joblib` do disco e prevê uma linha).
+
+### O que a E3 entrega
+
+| Item | Onde |
+|---|---|
+| Comparação: baseline + 7 candidatos, mesma CV, métrica e pré-processador | notebook, seção 3 |
+| Ablação de `Therapy Sessions` e `Medication` (pendência da E2) | seção 4 |
+| Escolha justificada + `GridSearchCV` só no treino | seção 5 |
+| Teste aberto uma vez | seção 6 |
+| Análise de erros, teste do "bom demais" e para quem não usar | seções 7 a 9 |
+| Artefato | `models/pipeline.joblib`, `models/modelo.json`, `src/limpeza.py` |
+
+### A régua
+
+`KFold(n_splits=5, shuffle=True, random_state=42)` no treino (8.800 linhas), **MAE** em pontos (métrica da E1), o mesmo `ColumnTransformer` da E2 para todos. Como apoio, o MAE só nas notas 8 a 10. O alvo é contínuo, então não há `StratifiedKFold` nem `class_weight`.
+
+### Comparação (CV 5 no treino, 18 colunas)
+
+| Modelo | Treino | Validação | Desvio | Leitura |
+|---|---|---|---|---|
+| **gradient boosting** | 0,660 | **0,833** | ± 0,018 | melhor média; gap de 0,17 (começa a decorar) |
+| árvore (`max_depth=6`) | 0,802 | 0,851 | ± 0,019 | simples e legível; pouco overfitting |
+| SVR | 0,675 | 0,853 | ± 0,013 | gap 0,18; ~12 s por rodada (o mais lento) |
+| MLP (64, 32) | 0,797 | 0,856 | ± 0,015 | erra mais nas notas 8-10 (1,02) |
+| k-NN (k=15) | 0,823 | 0,881 | ± 0,012 | — |
+| linear | 0,897 | 0,901 | ± 0,012 | treino = validação: limite da fronteira reta |
+| árvore sem limite | 0,000 | 1,115 | ± 0,020 | decorou o treino: overfitting |
+| B2 — linear só com estresse | 1,178 | 1,178 | ± 0,024 | melhor baseline |
+| B0 — média | 1,569 | 1,569 | ± 0,024 | a régua mínima |
+
+Naive Bayes não entra: `GaussianNB` é só para classificação.
+
+### Ablação: terapia e medicação saem do modelo
+
+No treino, **99,2% das notas 8-10 têm 4 ou mais sessões de terapia por mês, contra 19% do resto**: no gerador, terapia é quase uma etiqueta do grupo de ansiedade alta. É consequência da nota, não causa. Sem as duas colunas, o gradient boosting perde só **0,007 ponto** (0,833 → 0,840), menos que o desvio entre dobras.
+
+**Decisão:** `Therapy Sessions (per month)` e `Medication` ficam fora do modelo final. Com elas, o simulador da E4 poderia sugerir "faça menos terapia / pare o remédio para baixar a nota". O `ColumnTransformer` ignora as duas se a API ainda as enviar.
+
+### Escolha: gradient boosting (`HistGradientBoostingRegressor`)
+
+Com 16 colunas: **0,840 ± 0,012**. O segundo colocado (árvore, 0,860) perde por 0,020, **mais que o desvio** → não é empate. Como as dobras são as mesmas, comparamos par a par: o boosting ganha da árvore, do SVR e do MLP nas **5 de 5 dobras**. A árvore era a alternativa pelo critério de simplicidade, mas a explicação para o usuário na E4 (simular "e se eu dormir mais") funciona com qualquer modelo.
+
+### Ajuste (`GridSearchCV`, 24 combinações, só no treino)
+
+`learning_rate` {0,05; 0,1} × `max_leaf_nodes` {7, 15, 31} × `min_samples_leaf` {20, 80} × `loss` {squared, absolute}, com `max_iter=1000` e early stopping.
+
+**Melhor:** `learning_rate=0.05`, `max_leaf_nodes=15`, `min_samples_leaf=20`, `loss=squared_error` (138 árvores). Validação **0,832 ± 0,013**. Ganho pequeno (0,008), como esperado. O que melhorou foi o **overfitting: o gap entre treino e validação caiu de 0,17 para 0,06**.
+
+### Teste (aberto uma vez)
+
+| | MAE | RMSE | R² | MAE notas 8-10 |
+|---|---|---|---|---|
+| CV no treino | 0,832 ± 0,013 | — | — | — |
+| **Teste (2.200 pessoas)** | **0,818** | 1,023 | 0,774 | 0,830 |
+
+CV e teste parecidos (o teste ficou ~1 desvio melhor): **o modelo generaliza**. Para o usuário: *o Respira erra, em média, 0,8 ponto na escala de 1 a 10*. 65% das pessoas recebem uma nota a até 1 ponto da real, e 95,5% a até 2 pontos. Isso são **0,40 ponto a menos que o melhor baseline** (B2, 1,221 no mesmo teste). É o mesmo erro do boosting com 18 colunas da E1, agora sem terapia e medicação.
+
+> O teste já tinha sido usado na E1 para medir os baselines. Na E3, nenhuma escolha usou o teste.
+
+### Análise de erros
+
+| Nota real | Pessoas | MAE | Viés | Erro > 2 pontos |
+|---|---|---|---|---|
+| 1-3 | 1.051 | 0,81 | +0,57 | 4,4% |
+| 4-5 | 793 | 0,73 | −0,38 | 2,4% |
+| **6-7** | 138 | **1,37** | **−1,28** | **18,8%** |
+| 8-10 | 218 | 0,83 | −0,20 | 4,1% |
+
+- **O pior lugar não são as notas altas** (o medo da E1), e sim a **faixa 6-7**: o modelo subestima ~1,3 ponto. O dado tem dois blocos, o normal (1-6) e o alto (8-10), separados por um vale na nota 7. Quem está entre os dois é puxado para o bloco normal.
+- **Dentro do bloco alto**, o modelo reconhece o grupo, mas prevê ~9 para todos. Superestima a nota 8 (+0,9) e subestima a 10 (−1,2).
+- **Os 30 piores erros** têm estresse alto (7,6 contra 5,9) e cafeína alta (404 contra 284 mg), com erro para os dois lados: o modelo hesita entre os blocos e chuta o meio.
+- **Subgrupos:** sem grupo esquecido. Gênero vai de 0,80 a 0,84; profissão, de 0,74 a 0,90.
+
+### Desconfie do bom demais
+
+R² 0,77: abaixo do alerta (~0,97). Os três testes, mesmo assim:
+
+1. **Importância por permutação:** estresse 55%, sono 18%, cafeína 14%, dieta 5%; o resto quase zero. Uma coluna domina, mas não carrega tudo (o B2, só com estresse, erra 1,18).
+2. **Árvore com 3 níveis:** MAE 0,922 contra 0,832, ~7 desvios. Não empata, mas a árvore expõe a regra do gerador: *estresse ≥ 8 + sono ≤ 5,6 h + cafeína > 300 mg → nota média 8,5*.
+3. **Pergunta de domínio:** estresse, sono, cafeína e dieta existem antes da resposta, e a pessoa sabe informá-los no autoteste. **Não há vazamento.**
+
+**Reflexão:** o modelo reproduz em boa parte a regra com que o dataset foi gerado, não o fenômeno real da ansiedade.
+
+### Para quem não usar
+
+1. **Ninguém, como diagnóstico**: o dado é sintético.
+2. **Quem está na zona 6-7, ou tem estresse alto com cafeína alta**: subestimado em ~1,3 ponto. Também o topo da escala (nota 10 sai como ~8,8). Na E4: mostrar margem de ±1 ponto e, com estresse ≥ 8, sempre recomendar um profissional.
+3. **Fora das faixas do treino** (idade 18-64, sono 2,3-11,3 h, cafeína até 599 mg, FC 60-119 bpm, respiração 12-29): as árvores não extrapolam. As faixas estão em `models/modelo.json`, e a API deve avisar.
+4. **Quem já faz tratamento**: o modelo ignora terapia e medicação de propósito, então não mede o efeito do tratamento.
+
+### Artefato
+
+```
+models/pipeline.joblib   pré-processador + modelo (Pipeline do scikit-learn)
+models/modelo.json       versão hgb-v1, métricas de CV e teste, hiperparâmetros,
+                         faixas de entrada, colunas ignoradas, versões das libs
+src/limpeza.py           limpar(df) e construir_pre(), usados pelo notebook e pela API
+```
+
+Uso na API (E4):
+
+```python
+PIPELINE = joblib.load("models/pipeline.joblib")
+nota = float(np.clip(PIPELINE.predict(limpar(pd.DataFrame([formulario])))[0], 1, 10))
+```
+
+`scikit-learn==1.9.1` fixado no `requirements.txt`: o `.joblib` pode não abrir em outra versão. Se o ambiente de vocês tiver outra versão, rodem o `02_modelo.ipynb` de novo para regerar o artefato.

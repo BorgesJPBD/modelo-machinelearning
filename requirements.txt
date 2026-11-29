@@ -1,7 +1,10 @@
-pandas
-numpy
+pandas>=2.2
+numpy>=2.0,<3
 matplotlib
-scikit-learn
+# versão fixa: models/pipeline.joblib foi salvo com o scikit-learn 1.9.1
+# e pode não abrir em outra versão (ver models/modelo.json)
+scikit-learn==1.9.1
+joblib>=1.4
 ipykernel
 tabulate
 kagglehub[pandas-datasets]
