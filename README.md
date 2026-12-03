@@ -3,7 +3,7 @@
 Estimativa do nível de ansiedade a partir de hábitos de vida e sinais vitais.
 Entregas 1 a 4 · Machine Learning · Projeto Final
 
-> ⚠️ Projeto acadêmico com dados sintéticos. Não é instrumento de triagem clínica nem diagnóstico.
+> Projeto acadêmico com dados sintéticos. Não é instrumento de triagem clínica nem diagnóstico.
 
 ---
 
@@ -414,7 +414,8 @@ python -m pytest tests -q        # 13 passed
 
 - **Formulário para leigo:** rótulos em português com unidade, opções em lista (Feminino, Estudante, Sim/Não...), valores iniciais realistas e dicas de referência (ex.: 1 xícara de café ≈ 80 mg de cafeína).
 - **Sinais do corpo opcionais:** batimentos, respiração e suor podem ficar em branco ("Não sei").
-- **Resposta em frase:** "Ansiedade moderada · 4,2 numa escala de 1 a 10 · valor provável entre 3,4 e 5,0", seguida dos alertas, do aviso e de onde buscar apoio, sempre visíveis.
+- **Resposta em frase e numa escala:** "8,6 de 10, ansiedade alta". Uma escala de 1 a 10 em casas marca a nota e destaca em cinza a faixa provável (± 0,8 ponto). Logo abaixo vêm os alertas, o aviso e onde buscar apoio, sempre visíveis.
+- **Status do servidor:** o topo da página mostra se a API está conectada antes mesmo de enviar o formulário.
 - **Erros tratados:**
   - API fora do ar → *"Não foi possível falar com o servidor do Respira..."*;
   - erro 422 → uma mensagem por campo, em português, sem JSON na tela.
@@ -423,7 +424,7 @@ python -m pytest tests -q        # 13 passed
 
 ### Vídeo e apresentação
 
-- 📹 Vídeo da aplicação funcionando (até 2 min): `video/respira_demo.mp4`
+- Vídeo da aplicação funcionando (até 2 min): `video/respira_demo.mp4`
 - Apresentação de 10 minutos: problema (1 min) → dados (2) → modelo (2) → demonstração (3) → reflexão (2).
 
 ---
