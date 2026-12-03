@@ -1,4 +1,6 @@
 
+import os
+
 import streamlit as st
 import requests
 
@@ -16,14 +18,11 @@ st.set_page_config(
 
 # ==========================================
 # 2. ESTILIZAÇÃO CSS
+# (o tema claro está fixado em .streamlit/config.toml)
 # ==========================================
 
 st.markdown("""
 <style>
-
-.stApp {
-    background-color: #f5f8f5;
-}
 
 .block-container {
     max-width: 1050px;
@@ -31,23 +30,14 @@ st.markdown("""
     padding-bottom: 3rem;
 }
 
-header {
-    background-color: transparent !important;
-}
-
 h1, h2, h3 {
     color: #174d35 !important;
-}
-
-p, label, span {
-    color: #34483c;
 }
 
 .hero {
     background: linear-gradient(135deg, #174d35, #2d8054);
     padding: 35px;
     border-radius: 18px;
-    color: white;
     margin-bottom: 25px;
 }
 
@@ -60,14 +50,7 @@ p, label, span {
 .hero p {
     color: #e4f3e8 !important;
     font-size: 16px;
-}
-
-.section {
-    background-color: white;
-    padding: 22px;
-    border-radius: 14px;
-    border: 1px solid #e2ebe3;
-    margin-bottom: 15px;
+    margin: 0;
 }
 
 div[data-testid="stForm"] {
@@ -77,7 +60,6 @@ div[data-testid="stForm"] {
     border: 1px solid #e2ebe3;
 }
 
-.stButton button,
 .stFormSubmitButton button {
     background-color: #247447;
     color: white;
@@ -87,25 +69,32 @@ div[data-testid="stForm"] {
     font-weight: bold;
 }
 
-.stButton button:hover,
 .stFormSubmitButton button:hover {
     background-color: #185b36;
     color: white;
 }
 
 .resultado {
-    background-color: #e5f3e9;
-    border: 1px solid #b8ddc3;
     border-radius: 15px;
     padding: 25px;
     text-align: center;
-    margin-top: 20px;
+    margin-top: 10px;
+    border: 1px solid;
 }
 
 .resultado h2 {
-    color: #174d35;
-    font-size: 36px;
+    font-size: 40px;
+    margin: 4px 0;
 }
+
+.resultado p {
+    margin: 2px 0;
+    color: #34483c;
+}
+
+.leve     { background-color: #e5f3e9; border-color: #b8ddc3; }
+.moderada { background-color: #fff6e0; border-color: #f0d48a; }
+.alta     { background-color: #fde8e6; border-color: #f2b8b0; }
 
 .aviso {
     background-color: #fff8e5;
@@ -116,6 +105,15 @@ div[data-testid="stForm"] {
     margin-top: 15px;
 }
 
+.apoio {
+    background-color: #eaf2fb;
+    border-left: 5px solid #3b78b5;
+    padding: 15px;
+    border-radius: 8px;
+    color: #1f3f60;
+    margin-top: 15px;
+}
+
 .rodape {
     text-align: center;
     color: #84958a;
@@ -123,19 +121,86 @@ div[data-testid="stForm"] {
     margin-top: 35px;
 }
 
-div[data-testid="stAlert"] p {
-    color: #ffffff !important;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 
 # ==========================================
-# 3. CONFIGURAÇÕES
+# 3. CONFIGURAÇÕES E RÓTULOS EM PORTUGUÊS
 # ==========================================
 
-API_URL = "http://127.0.0.1:8000/predict"
+API = os.getenv("RESPIRA_API", "http://127.0.0.1:8000")
+
+GENEROS = {"Female": "Feminino", "Male": "Masculino", "Other": "Outro"}
+
+OCUPACOES = {
+    "Student": "Estudante",
+    "Teacher": "Professor(a)",
+    "Engineer": "Engenheiro(a)",
+    "Doctor": "Médico(a)",
+    "Nurse": "Enfermeiro(a)",
+    "Lawyer": "Advogado(a)",
+    "Scientist": "Cientista",
+    "Artist": "Artista",
+    "Musician": "Músico(a)",
+    "Chef": "Cozinheiro(a) / chef",
+    "Athlete": "Atleta",
+    "Freelancer": "Autônomo(a) / freelancer",
+    "Other": "Outra",
+}
+
+SIM_NAO = {"No": "Não", "Yes": "Sim"}
+
+# para traduzir os erros 422 da API
+CAMPOS_PT = {
+    "Age": "Idade",
+    "Gender": "Gênero",
+    "Occupation": "Ocupação",
+    "Sleep Hours": "Horas de sono",
+    "Physical Activity (hrs/week)": "Atividade física",
+    "Caffeine Intake (mg/day)": "Cafeína",
+    "Alcohol Consumption (drinks/week)": "Álcool",
+    "Diet Quality (1-10)": "Qualidade da alimentação",
+    "Heart Rate (bpm)": "Frequência cardíaca",
+    "Breathing Rate (breaths/min)": "Frequência respiratória",
+    "Sweating Level (1-5)": "Suor",
+    "Stress Level (1-10)": "Nível de estresse",
+    "Smoking": "Fumante",
+    "Family History of Anxiety": "Histórico familiar",
+    "Dizziness": "Tontura",
+    "Recent Major Life Event": "Evento marcante recente",
+}
+
+MENSAGENS = {
+    "leve": (
+        "Ansiedade leve",
+        "Pelos hábitos informados, a estimativa ficou na parte baixa da escala."
+    ),
+    "moderada": (
+        "Ansiedade moderada",
+        "A estimativa ficou no meio da escala. Sono, cafeína e estresse "
+        "são os fatores que mais pesam no modelo."
+    ),
+    "alta": (
+        "Ansiedade alta",
+        "A estimativa ficou na parte alta da escala. Vale conversar com "
+        "um profissional de saúde."
+    ),
+}
+
+
+def traduzir_erro(erro):
+    campo = CAMPOS_PT.get(str(erro["loc"][-1]), str(erro["loc"][-1]))
+    tipo = erro.get("type", "")
+    if tipo == "missing":
+        return f"{campo}: preencha este campo."
+    if tipo.startswith(("greater_than", "less_than")):
+        return f"{campo}: valor fora do permitido."
+    if tipo == "literal_error":
+        return f"{campo}: escolha uma das opções da lista."
+    if tipo == "extra_forbidden":
+        return f"{campo}: campo não usado pelo modelo."
+    return f"{campo}: valor inválido."
 
 
 # ==========================================
@@ -146,24 +211,18 @@ st.markdown("""
 <div class="hero">
     <h1>🌿 Respira</h1>
     <p>
-        Uma ferramenta experimental de estimativa
-        do nível de ansiedade utilizando Machine Learning.
+        Uma estimativa do seu nível de ansiedade, de 1 a 10,
+        a partir dos seus hábitos e de alguns sinais do corpo.
     </p>
 </div>
 """, unsafe_allow_html=True)
 
-st.markdown("""
-<div style="
-    background-color: #247447;
-    color: #ffffff;
-    padding: 15px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-">
-    Preencha as informações abaixo para gerar uma estimativa.
-    A ferramenta não realiza diagnósticos ou avaliações clínicas.
-</div>
-""", unsafe_allow_html=True)
+st.info(
+    "Preencha o formulário e clique em **Calcular estimativa**. "
+    "Os campos marcados como *opcional* podem ficar em branco se você não souber. "
+    "Nada do que você digita é guardado. "
+    "A ferramenta não faz diagnóstico."
+)
 
 
 # ==========================================
@@ -172,153 +231,175 @@ st.markdown("""
 
 with st.form("formulario_respira"):
 
-    st.header("01. Informações pessoais")
+    st.subheader("1. Sobre você")
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
         idade = st.number_input(
-            "Idade",
+            "Idade (anos)",
             min_value=0,
             max_value=120,
-            value=25
+            value=25,
+            step=1
         )
 
     with col2:
         genero = st.selectbox(
             "Gênero",
-            ["Female", "Male", "Other"]
+            list(GENEROS),
+            format_func=GENEROS.get
         )
 
     with col3:
         ocupacao = st.selectbox(
             "Ocupação",
-            [
-                "Artist", "Athlete", "Chef", "Doctor",
-                "Engineer", "Freelancer", "Lawyer",
-                "Musician", "Nurse", "Other",
-                "Scientist", "Student", "Teacher"
-            ]
+            list(OCUPACOES),
+            format_func=OCUPACOES.get
         )
 
     st.divider()
 
-    st.header("02. Hábitos e rotina")
+    st.subheader("2. Hábitos")
 
     col1, col2 = st.columns(2)
 
     with col1:
         horas_sono = st.number_input(
-            "Horas de sono por dia",
+            "Horas de sono por noite",
             min_value=0.0,
             max_value=24.0,
-            value=7.0
-        )
-
-        atividade_fisica = st.number_input(
-            "Atividade física (horas por semana)",
-            min_value=0.0,
-            max_value=168.0,
-            value=3.0
+            value=7.0,
+            step=0.5
         )
 
         cafeina = st.number_input(
-            "Cafeína (mg por dia)",
+            "Cafeína por dia (mg)",
+            min_value=0,
+            max_value=2000,
+            value=100,
+            step=10,
+            help="Referência: 1 xícara de café coado (150 ml) ≈ 80 mg; 1 lata de energético ≈ 80 mg; "
+                 "1 lata de refrigerante de cola ≈ 35 mg."
+        )
+
+        atividade_fisica = st.number_input(
+            "Atividade física por semana (horas)",
             min_value=0.0,
-            max_value=2000.0,
-            value=100.0
+            max_value=168.0,
+            value=3.0,
+            step=0.5
         )
 
     with col2:
         consumo_alcool = st.number_input(
-            "Álcool (doses por semana)",
-            min_value=0.0,
-            max_value=200.0,
-            value=2.0
+            "Doses de bebida alcoólica por semana",
+            min_value=0,
+            max_value=200,
+            value=2,
+            step=1,
+            help="1 dose ≈ 1 lata de cerveja, 1 taça de vinho ou 1 dose de destilado."
         )
 
         qualidade_dieta = st.slider(
-            "Qualidade da dieta",
+            "Qualidade da alimentação (1 = muito ruim, 10 = ótima)",
             min_value=1,
             max_value=10,
-            value=7
+            value=6
+        )
+
+        fumante = st.radio(
+            "Você fuma?",
+            list(SIM_NAO),
+            format_func=SIM_NAO.get,
+            horizontal=True
         )
 
     st.divider()
 
-    st.header("03. Indicadores físicos")
-
-    col1, col2, col3 = st.columns(3)
-
-    with col1:
-        frequencia_cardiaca = st.number_input(
-            "Frequência cardíaca (bpm)",
-            min_value=30.0,
-            max_value=220.0,
-            value=75.0
-        )
-
-    with col2:
-        frequencia_respiratoria = st.number_input(
-            "Frequência respiratória",
-            min_value=4.0,
-            max_value=60.0,
-            value=16.0
-        )
-
-    with col3:
-        nivel_sudorese = st.slider(
-            "Nível de sudorese",
-            min_value=1,
-            max_value=5,
-            value=2
-        )
-
-    st.divider()
-
-    st.header("04. Outros indicadores")
+    st.subheader("3. Como você está se sentindo")
 
     col1, col2 = st.columns(2)
 
     with col1:
         nivel_estresse = st.slider(
-            "Nível de estresse",
+            "Nível de estresse (1 = nenhum, 10 = extremo)",
             min_value=1,
             max_value=10,
             value=5
         )
 
-        fumante = st.selectbox(
-            "É fumante?",
-            ["No", "Yes"]
+        tontura = st.radio(
+            "Tem sentido tontura?",
+            list(SIM_NAO),
+            format_func=SIM_NAO.get,
+            horizontal=True
         )
 
     with col2:
-        historico_familiar = st.selectbox(
-            "Histórico familiar de ansiedade?",
-            ["No", "Yes"]
+        historico_familiar = st.radio(
+            "Alguém da família tem ansiedade?",
+            list(SIM_NAO),
+            format_func=SIM_NAO.get,
+            horizontal=True
         )
 
-        tontura = st.selectbox(
-            "Apresenta tontura?",
-            ["No", "Yes"]
+        evento_recente = st.radio(
+            "Passou por um acontecimento marcante recentemente? "
+            "(perda, mudança, separação, novo emprego...)",
+            list(SIM_NAO),
+            format_func=SIM_NAO.get,
+            horizontal=True
         )
 
-    evento_recente = st.selectbox(
-        "Passou por algum evento importante recentemente?",
-        ["No", "Yes"]
-    )
+    st.divider()
+
+    st.subheader("4. Sinais do corpo · opcional")
+    st.caption("Se não souber, deixe em branco. O modelo completa com um valor típico.")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        frequencia_cardiaca = st.number_input(
+            "Batimentos por minuto (em repouso)",
+            min_value=30,
+            max_value=220,
+            value=None,
+            step=1,
+            placeholder="ex.: 75",
+            help="Relógio, celular ou medidor de pressão mostram esse número."
+        )
+
+    with col2:
+        frequencia_respiratoria = st.number_input(
+            "Respirações por minuto",
+            min_value=4,
+            max_value=60,
+            value=None,
+            step=1,
+            placeholder="ex.: 16",
+            help="Conte quantas vezes você respira em 1 minuto, em repouso."
+        )
+
+    with col3:
+        nivel_sudorese = st.selectbox(
+            "Quanto você tem suado sem motivo?",
+            [None, 1, 2, 3, 4, 5],
+            format_func=lambda v: "Não sei" if v is None else {
+                1: "1 · nada", 2: "2 · pouco", 3: "3 · às vezes",
+                4: "4 · bastante", 5: "5 · muito"}[v]
+        )
 
     st.divider()
 
     enviar = st.form_submit_button(
-        "🌿 Gerar estimativa",
+        "🌿 Calcular estimativa",
         use_container_width=True
     )
 
 
 # ==========================================
-# 6. PROCESSAMENTO DA PREVISÃO
+# 6. CHAMADA À API E RESPOSTA
 # ==========================================
 
 if enviar:
@@ -343,73 +424,73 @@ if enviar:
     }
 
     try:
-
-        with st.spinner("Processando informações..."):
-
-            resposta = requests.post(
-                API_URL,
-                json=dados,
-                timeout=30
-            )
-
-        if resposta.status_code == 200:
-
-            resultado = resposta.json()
-
-            st.markdown("""
-            <div class="section">
-                <h3>Resultado da estimativa</h3>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown(
-                f"""
-                <div class="resultado">
-                    <p>Valor estimado pelo modelo</p>
-                    <h2>{resultado["previsao"]:.2f} / 10</h2>
-                    <p>Escala de 1 a 10</p>
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-            st.metric(
-                "Erro médio absoluto (MAE)",
-                resultado["metrica_mae"]
-            )
-
-            st.markdown(
-                f"""
-                <div class="aviso">
-                    <strong>Aviso:</strong><br>
-                    {resultado["aviso"]}
-                </div>
-                """,
-                unsafe_allow_html=True
-            )
-
-        else:
-
-            st.error(
-                f"Erro na API: {resposta.status_code}"
-            )
-
-            st.write(resposta.text)
+        with st.spinner("Calculando..."):
+            resposta = requests.post(f"{API}/predict", json=dados, timeout=30)
 
     except requests.exceptions.ConnectionError:
-
         st.error(
-            "Não foi possível conectar à API. "
-            "Verifique se o servidor FastAPI está iniciado."
+            "Não foi possível falar com o servidor do Respira. "
+            "Ele parece estar desligado: inicie a API e tente de novo."
         )
+        st.stop()
 
     except requests.exceptions.Timeout:
+        st.error("O servidor demorou demais para responder. Tente de novo em instantes.")
+        st.stop()
 
-        st.error("A API demorou muito para responder.")
+    except requests.exceptions.RequestException:
+        st.error("Não foi possível falar com o servidor do Respira. Tente de novo.")
+        st.stop()
 
-    except requests.exceptions.RequestException as erro:
+    if resposta.status_code == 422:
+        st.warning("Algumas respostas precisam ser corrigidas:")
+        for erro in resposta.json().get("detail", []):
+            st.warning(traduzir_erro(erro))
+        st.stop()
 
-        st.error(f"Erro na comunicação com a API: {erro}")
+    if resposta.status_code != 200:
+        st.error("O servidor não conseguiu calcular a estimativa agora. Tente de novo.")
+        st.stop()
+
+    resultado = resposta.json()
+    titulo, texto = MENSAGENS[resultado["faixa"]]
+    nota = f"{resultado['previsao']:.1f}".replace(".", ",")
+    de, ate = (f"{v:.1f}".replace(".", ",") for v in resultado["intervalo"])
+    margem = f"{resultado['margem']:.1f}".replace(".", ",")
+
+    st.subheader("Resultado")
+
+    st.markdown(
+        f"""
+        <div class="resultado {resultado['faixa']}">
+            <p>Estimativa do modelo</p>
+            <h2>{titulo}</h2>
+            <p style="font-size: 22px;"><strong>{nota}</strong> numa escala de 1 a 10</p>
+            <p>O modelo costuma errar cerca de {margem} ponto:
+               o valor provável está entre <strong>{de}</strong> e <strong>{ate}</strong>.</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.write(texto)
+
+    for alerta in resultado["alertas"]:
+        st.warning(alerta)
+
+    st.markdown(
+        f"""
+        <div class="aviso">
+            <strong>Aviso:</strong> {resultado["aviso"]}
+        </div>
+        <div class="apoio">
+            <strong>Onde buscar apoio:</strong> {resultado["apoio"]}
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.caption(f"Modelo {resultado['modelo']}")
 
 
 # ==========================================
@@ -418,7 +499,7 @@ if enviar:
 
 st.markdown("""
 <div class="rodape">
-    <p>Respira | Projeto experimental de Machine Learning</p>
-    <p>Desenvolvido para fins acadêmicos.</p>
+    <p>Respira · projeto acadêmico de Machine Learning (IFMS) · dados sintéticos do Kaggle</p>
+    <p>Nenhum dado digitado é armazenado.</p>
 </div>
 """, unsafe_allow_html=True)
