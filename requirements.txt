@@ -8,3 +8,9 @@ joblib>=1.4
 ipykernel
 tabulate
 kagglehub[pandas-datasets]
+fastapi
+uvicorn[standard]
+streamlit
+requests
+pytest
+httpx
