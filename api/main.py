@@ -33,7 +33,7 @@ with open(CAMINHO_METADADOS, "r", encoding="utf-8") as arquivo:
 
 VERSAO_MODELO = metadados["versao"]
 MAE_TESTE = float(metadados["teste"]["mae"])
-NOTA_MIN = float(metadados["saida"]["min"])
+NOTA_MIN = float(metadados["saida"]["min"])   # Margem média de erro usada no intervalo
 NOTA_MAX = float(metadados["saida"]["max"])
 
 AVISO = (
@@ -165,7 +165,7 @@ class Saida(BaseModel):
     alertas: List[str]
     aviso: str
     apoio: str
-
+# Define o formato padronizado da resposta JSON retornada pelo /predict
 
 # ==========================================
 # 5. REGRAS DA RESPOSTA
