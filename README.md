@@ -459,3 +459,31 @@ modelo-machinelearning/
 ├── tests/test_api.py         ← E4: pytest
 └── video/respira_demo.mp4    ← E4: demonstração
 ```
+
+## Solução de problemas ao clonar ou atualizar o repositório
+
+### 1. Falha de autenticação ou permissão (`Authentication failed` / `Permission denied`)
+* **Causa comum:** Uso de HTTPS com senha antiga em vez de token/SSH, ou tentativa de `push` direto em repositório sem permissão de escrita.
+* **O que fazer:**
+  * Se clonou via HTTPS, configure um **Personal Access Token (PAT)** no GitHub ou use chave **SSH** (`git@github.com:...`).
+  * Se for contribuir em um repositório de terceiros, faça **Fork** primeiro e envie para o seu próprio fork antes de abrir um **Pull Request**.
+
+### 2. Conflito ao fazer `git pull` (`error: Your local changes to the following files would be overwritten by merge`)
+* **Causa comum:** Você editou arquivos localmente que também foram alterados no repositório remoto.
+* **O que fazer:**
+  * Salve suas alterações temporariamente com `git stash`, rode `git pull` e depois recupere com `git stash pop` para resolver conflitos, ou faça `commit` antes de puxar.
+
+### 3. Branches divergentes no `git pull` (`Need to specify how to reconcile divergent branches`)
+* **Causa comum:** O histórico local e o remoto divergiram sem estratégia de integração definida.
+* **O que fazer:**
+  * Execute `git pull --rebase` (ou `git pull --no-commit` conforme o fluxo do time).
+
+### 4. Repositório não encontrado ou URL incorreta (`Repository not found`)
+* **Causa comum:** Erro de digitação na URL, repositório privado sem acesso na conta logada ou nome de usuário/repositório antigo.
+* **O que fazer:**
+  * Confira a URL remota com `git remote -v` e atualize se necessário usando `git remote set-url origin <nova-url>`.
+
+### 5. Problemas de rede, SSL ou proxy (`Failed to connect` / `SSL certificate problem`)
+* **Causa comum:** Bloqueio de rede local, firewall ou proxy corporativo/universitário.
+* **O que fazer:**
+  * Teste a conexão com o GitHub, verifique configurações de proxy do Git (`git config --list`) e tente novamente.
